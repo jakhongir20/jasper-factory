@@ -28,6 +28,13 @@ export const LoginPage = () => {
         localStorage.setItem("__user", JSON.stringify(user));
         localStorage.setItem("username", user.name);
 
+        // Store supervisor flag
+        const isSupervisor = user.is_factory_supervisor || false;
+        setCookie("__is_factory_supervisor", String(isSupervisor), {
+          maxAge: 24 * 60 * 60,
+        });
+        localStorage.setItem("__is_factory_supervisor", String(isSupervisor));
+
         // Determine role
         let role = "worker";
         if (user.is_root || user.is_admin) {

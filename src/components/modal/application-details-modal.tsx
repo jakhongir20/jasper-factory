@@ -12,7 +12,7 @@ import { useState } from "react";
 import type { ApplicationPlainEntity } from "@/shared/lib/api/generated/gateway/model";
 import {
   useApplicationFactoryStatusMoveApplicationFactoryStatusMovePost,
-  useApplicationFactoryStatusInitializeApplicationFactoryStatusInitPost,
+  useApplicationSupervisorFactoryStatusMoveApplicationSupervisorFactoryStatusMovePost,
   getApplicationReadAllApplicationAllGetQueryKey,
 } from "@/shared/lib/api/generated/gateway/applications/applications";
 import { useQueryClient } from "@tanstack/react-query";
@@ -48,6 +48,10 @@ export const ApplicationDetailsModal = ({
   const [showReasonSelect, setShowReasonSelect] = useState(false);
   const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
 
+  // Check if user is supervisor
+  const isSupervisor =
+    localStorage.getItem("__is_factory_supervisor") === "true";
+
   const invalidateQueries = () => {
     queryClient.invalidateQueries({
       queryKey: getApplicationReadAllApplicationAllGetQueryKey({
@@ -56,50 +60,47 @@ export const ApplicationDetailsModal = ({
     });
   };
 
-  // Initialize factory status (when no factory_status exists)
-  const factoryStatusInit =
-    useApplicationFactoryStatusInitializeApplicationFactoryStatusInitPost({
-      mutation: {
-        onSuccess: () => {
-          messageApi.success("Fabrika holati boshlandi");
-          invalidateQueries();
-          setActionComment("");
-        },
-        onError: () => {
-          messageApi.error("Fabrika holatini boshlashda xatolik");
-        },
-      },
-    });
+  const onSuccessCallback = () => {
+    messageApi.success("Holat muvaffaqiyatli o'zgartirildi");
+    invalidateQueries();
+    setActionComment("");
+    setShowReasonSelect(false);
+    setSelectedReasons([]);
+    onClose();
+  };
 
-  // Move factory status (when factory_status exists)
+  const onErrorCallback = () => {
+    messageApi.error("Holatni o'zgartirishda xatolik");
+  };
+
+  // Worker: Move factory status with action_type
   const factoryStatusMove =
     useApplicationFactoryStatusMoveApplicationFactoryStatusMovePost({
       mutation: {
-        onSuccess: () => {
-          messageApi.success("Holat muvaffaqiyatli o'zgartirildi");
-          invalidateQueries();
-          setActionComment("");
-          setShowReasonSelect(false);
-          setSelectedReasons([]);
-        },
-        onError: () => {
-          messageApi.error("Holatni o'zgartirishda xatolik");
-        },
+        onSuccess: onSuccessCallback,
+        onError: onErrorCallback,
       },
     });
 
-  const hasFactoryStatus = !!application?.factory_status;
-  const isFinal = application?.factory_status?.is_final_status;
+  // Supervisor: Move factory status without action_type
+  const supervisorFactoryStatusMove =
+    useApplicationSupervisorFactoryStatusMoveApplicationSupervisorFactoryStatusMovePost(
+      {
+        mutation: {
+          onSuccess: onSuccessCallback,
+          onError: onErrorCallback,
+        },
+      }
+    );
 
-  // Previous: available if has factory_status
-  const canGoPrevious = hasFactoryStatus;
-  // Next: available if no factory_status (init) OR has factory_status and not final
-  const canGoNext = !hasFactoryStatus || (hasFactoryStatus && !isFinal);
+  // Both buttons always enabled (backend validates)
+  const canGoPrevious = true;
+  const canGoNext = true;
 
-  const isLoading = factoryStatusInit.isPending || factoryStatusMove.isPending;
+  const isLoading =
+    factoryStatusMove.isPending || supervisorFactoryStatusMove.isPending;
 
   const handlePreviousClick = () => {
-    if (!canGoPrevious) return;
     setShowReasonSelect(true);
   };
 
@@ -113,26 +114,44 @@ export const ApplicationDetailsModal = ({
 
   const handleConfirmPrevious = () => {
     if (!application || selectedReasons.length === 0) return;
-    factoryStatusMove.mutate({
-      data: {
-        action_type: "prev",
-        production_status_reason: selectedReasons.join(", "),
-        factory_remark: actionComment || undefined,
-      },
-      params: { application_id: application.application_id },
-    });
+
+    const productionStatusReason = selectedReasons.join(", ");
+
+    if (isSupervisor) {
+      // Supervisor API: no action_type, send production_status_reason for prev
+      supervisorFactoryStatusMove.mutate({
+        data: {
+          production_status_reason: productionStatusReason,
+          factory_remark: actionComment || undefined,
+        },
+        params: { application_id: application.application_id },
+      });
+    } else {
+      // Worker API: with action_type
+      factoryStatusMove.mutate({
+        data: {
+          action_type: "prev",
+          production_status_reason: productionStatusReason,
+          factory_remark: actionComment || undefined,
+        },
+        params: { application_id: application.application_id },
+      });
+    }
   };
 
   const handleNextStatus = () => {
     if (!application) return;
 
-    if (!hasFactoryStatus) {
-      // Initialize factory status
-      factoryStatusInit.mutate({
+    if (isSupervisor) {
+      // Supervisor API: no action_type, no production_status_reason for next
+      supervisorFactoryStatusMove.mutate({
+        data: {
+          factory_remark: actionComment || undefined,
+        },
         params: { application_id: application.application_id },
       });
     } else {
-      // Move to next status
+      // Worker API: with action_type, no production_status_reason for next
       factoryStatusMove.mutate({
         data: {
           action_type: "next",
@@ -278,7 +297,10 @@ export const ApplicationDetailsModal = ({
                   icon={<LeftOutlined />}
                   onClick={handleConfirmPrevious}
                   disabled={selectedReasons.length === 0 || isLoading}
-                  loading={factoryStatusMove.isPending}
+                  loading={
+                    factoryStatusMove.isPending ||
+                    supervisorFactoryStatusMove.isPending
+                  }
                   className="h-14 text-base"
                   style={{
                     backgroundColor:
@@ -311,14 +333,14 @@ export const ApplicationDetailsModal = ({
                 type="primary"
                 onClick={handleNextStatus}
                 disabled={!canGoNext || isLoading}
-                loading={isLoading}
+                loading={!showReasonSelect && isLoading}
                 className="h-14 text-base"
                 style={{
-                  backgroundColor: canGoNext ? "#16a34a" : undefined,
-                  borderColor: canGoNext ? "#16a34a" : undefined,
+                  backgroundColor: canGoNext && !isLoading ? "#16a34a" : undefined,
+                  borderColor: canGoNext && !isLoading ? "#16a34a" : undefined,
                 }}
               >
-                {hasFactoryStatus ? "Next Status" : "Start Status"}
+                Next Status
                 <RightOutlined />
               </Button>
             </div>
