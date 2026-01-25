@@ -1,18 +1,14 @@
-import { Table, Tag, Input, Empty, Result, Button, Select } from "antd";
+import { Table, Tag, Input, Empty, Result, Button } from "antd";
 import {
   SearchOutlined,
   ReloadOutlined,
   InboxOutlined,
-  FilterOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import { useState } from "react";
 import { useApplicationReadAllApplicationAllGet } from "@/shared/lib/api/generated/gateway/applications/applications";
-import { useFactoryStatusReadAllFactoryStatusAllGet } from "@/shared/lib/api/generated/gateway/factory-statuses/factory-statuses";
-import type {
-  ApplicationPlainEntity,
-  FactoryStatusEntity,
-} from "@/shared/lib/api/generated/gateway/model";
+import { useUserReadMeMeGet } from "@/shared/lib/api/generated/user/users/users";
+import type { ApplicationPlainEntity } from "@/shared/lib/api/generated/gateway/model";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ApplicationDetailsModal } from "@/components/modal/application-details-modal";
 
@@ -20,7 +16,6 @@ export const DataTable = () => {
   const [searchText, setSearchText] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [factoryStatusId, setFactoryStatusId] = useState<number | null>(null);
   const [selectedApplication, setSelectedApplication] =
     useState<ApplicationPlainEntity | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -34,16 +29,9 @@ export const DataTable = () => {
     setCurrentPage(1);
   }
 
-  // Track previous factory status to reset page
-  const [prevFactoryStatus, setPrevFactoryStatus] = useState(factoryStatusId);
-  if (prevFactoryStatus !== factoryStatusId) {
-    setPrevFactoryStatus(factoryStatusId);
-    setCurrentPage(1);
-  }
-
-  // Fetch factory statuses for filter
-  const { data: factoryStatusesData, isLoading: isLoadingStatuses } =
-    useFactoryStatusReadAllFactoryStatusAllGet({ limit: 100 });
+  // Fetch current user to get factory_status_id
+  const { data: userData } = useUserReadMeMeGet();
+  const userFactoryStatusId = userData?.factory_status?.factory_status_id;
 
   const {
     data: applicationsData,
@@ -53,10 +41,10 @@ export const DataTable = () => {
     refetch,
   } = useApplicationReadAllApplicationAllGet({
     query: debouncedSearch || undefined,
-    factory_status_id: factoryStatusId,
+    factory_status_id: userFactoryStatusId,
     offset: (currentPage - 1) * pageSize,
     limit: pageSize,
-  });
+  }, { query: { enabled: !!userFactoryStatusId } });
 
   const columns: ColumnsType<ApplicationPlainEntity> = [
     {
@@ -156,15 +144,6 @@ export const DataTable = () => {
     );
   }
 
-  // Prepare factory status options for Select
-  const factoryStatusOptions = [
-    { value: null, label: "Barcha holatlar" },
-    ...(factoryStatusesData?.results || []).map((status: FactoryStatusEntity) => ({
-      value: status.factory_status_id,
-      label: status.name,
-    })),
-  ];
-
   return (
     <div className="bg-white rounded-lg shadow-sm">
       <div className="flex flex-wrap justify-between items-center p-4 gap-4">
@@ -177,17 +156,6 @@ export const DataTable = () => {
             className="w-full sm:max-w-md lg:max-w-sm"
             size="large"
             allowClear
-          />
-          <Select
-            placeholder="Fabrika holati"
-            value={factoryStatusId}
-            onChange={(value) => setFactoryStatusId(value)}
-            options={factoryStatusOptions}
-            loading={isLoadingStatuses}
-            className="w-48"
-            size="large"
-            allowClear
-            suffixIcon={<FilterOutlined />}
           />
         </div>
         <Button
@@ -245,7 +213,7 @@ export const DataTable = () => {
           setIsModalOpen(false);
           setSelectedApplication(null);
         }}
-        factoryStatusId={factoryStatusId}
+        factoryStatusId={userFactoryStatusId}
       />
     </div>
   );

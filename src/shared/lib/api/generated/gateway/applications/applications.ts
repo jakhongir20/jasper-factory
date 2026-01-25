@@ -1425,7 +1425,7 @@ export const applicationReadAllApplicationAllGet = (
   signal?: AbortSignal,
 ) => {
   return customInstance<ApplicationPageEntity>(
-    { url: `/application/all`, method: "GET", params, signal },
+    { url: `/application/factory/all`, method: "GET", params, signal },
     options,
   );
 };
@@ -1433,7 +1433,7 @@ export const applicationReadAllApplicationAllGet = (
 export const getApplicationReadAllApplicationAllGetQueryKey = (
   params?: ApplicationReadAllApplicationAllGetParams,
 ) => {
-  return [`/application/all`, ...(params ? [params] : [])] as const;
+  return [`/application/factory/all`, ...(params ? [params] : [])] as const;
 };
 
 export const getApplicationReadAllApplicationAllGetQueryOptions = <

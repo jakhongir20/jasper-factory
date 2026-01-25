@@ -118,9 +118,10 @@ export const ApplicationDetailsModal = ({
     const productionStatusReason = selectedReasons.join(", ");
 
     if (isSupervisor) {
-      // Supervisor API: no action_type, send production_status_reason for prev
+      // Supervisor API: with action_type and production_status_reason for prev
       supervisorFactoryStatusMove.mutate({
         data: {
+          action_type: "prev",
           production_status_reason: productionStatusReason,
           factory_remark: actionComment || undefined,
         },
@@ -143,15 +144,16 @@ export const ApplicationDetailsModal = ({
     if (!application) return;
 
     if (isSupervisor) {
-      // Supervisor API: no action_type, no production_status_reason for next
+      // Supervisor API: with action_type for next
       supervisorFactoryStatusMove.mutate({
         data: {
+          action_type: "next",
           factory_remark: actionComment || undefined,
         },
         params: { application_id: application.application_id },
       });
     } else {
-      // Worker API: with action_type, no production_status_reason for next
+      // Worker API: with action_type for next
       factoryStatusMove.mutate({
         data: {
           action_type: "next",

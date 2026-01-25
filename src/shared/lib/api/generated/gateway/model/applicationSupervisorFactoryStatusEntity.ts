@@ -9,9 +9,11 @@
 import type { ApplicationSupervisorFactoryStatusEntityProductionStatusReason } from "./applicationSupervisorFactoryStatusEntityProductionStatusReason";
 import type { ApplicationSupervisorFactoryStatusEntityFactoryRemark } from "./applicationSupervisorFactoryStatusEntityFactoryRemark";
 import type { ApplicationSupervisorFactoryStatusEntityFactoryStatusId } from "./applicationSupervisorFactoryStatusEntityFactoryStatusId";
+import type { ApplicationFactoryStatusActionTypeEnumEntity } from "./applicationFactoryStatusActionTypeEnumEntity";
 
 export interface ApplicationSupervisorFactoryStatusEntity {
   production_status_reason?: ApplicationSupervisorFactoryStatusEntityProductionStatusReason;
   factory_remark?: ApplicationSupervisorFactoryStatusEntityFactoryRemark;
   factory_status_id?: ApplicationSupervisorFactoryStatusEntityFactoryStatusId;
+  action_type?: ApplicationFactoryStatusActionTypeEnumEntity;
 }

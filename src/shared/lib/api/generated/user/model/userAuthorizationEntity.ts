@@ -10,4 +10,5 @@
 export interface UserAuthorizationEntity {
   username: string;
   password: string;
+  scope?: string;
 }
