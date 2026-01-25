@@ -73,7 +73,7 @@ export const LoginPage = () => {
       data: {
         username: username.trim(),
         password: password.trim(),
-        scope: "factory",
+        scope: "factory-status",
       },
     });
   };
