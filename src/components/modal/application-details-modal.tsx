@@ -10,6 +10,7 @@ import {
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import type { ApplicationPlainEntity } from "@/shared/lib/api/generated/gateway/model";
+import { ApplicationFactoryStatusActionTypeEnumEntity } from "@/shared/lib/api/generated/gateway/model/applicationFactoryStatusActionTypeEnumEntity";
 import {
   useApplicationFactoryStatusMoveApplicationFactoryStatusMovePost,
   useApplicationSupervisorFactoryStatusMoveApplicationSupervisorFactoryStatusMovePost,
@@ -121,7 +122,7 @@ export const ApplicationDetailsModal = ({
       // Supervisor API: with action_type and production_status_reason for prev
       supervisorFactoryStatusMove.mutate({
         data: {
-          action_type: "prev",
+          action_type: ApplicationFactoryStatusActionTypeEnumEntity.prev,
           production_status_reason: productionStatusReason,
           factory_remark: actionComment || undefined,
         },
@@ -131,7 +132,7 @@ export const ApplicationDetailsModal = ({
       // Worker API: with action_type
       factoryStatusMove.mutate({
         data: {
-          action_type: "prev",
+          action_type: ApplicationFactoryStatusActionTypeEnumEntity.prev,
           production_status_reason: productionStatusReason,
           factory_remark: actionComment || undefined,
         },
@@ -147,7 +148,7 @@ export const ApplicationDetailsModal = ({
       // Supervisor API: with action_type for next
       supervisorFactoryStatusMove.mutate({
         data: {
-          action_type: "next",
+          action_type: ApplicationFactoryStatusActionTypeEnumEntity.next,
           factory_remark: actionComment || undefined,
         },
         params: { application_id: application.application_id },
@@ -156,7 +157,7 @@ export const ApplicationDetailsModal = ({
       // Worker API: with action_type for next
       factoryStatusMove.mutate({
         data: {
-          action_type: "next",
+          action_type: ApplicationFactoryStatusActionTypeEnumEntity.next,
           factory_remark: actionComment || undefined,
         },
         params: { application_id: application.application_id },

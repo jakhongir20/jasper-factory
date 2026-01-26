@@ -42,6 +42,7 @@ export const DataTable = () => {
   } = useApplicationReadAllApplicationAllGet({
     query: debouncedSearch || undefined,
     factory_status_id: userFactoryStatusId,
+    status: 5,
     offset: (currentPage - 1) * pageSize,
     limit: pageSize,
   }, { query: { enabled: !!userFactoryStatusId } });
